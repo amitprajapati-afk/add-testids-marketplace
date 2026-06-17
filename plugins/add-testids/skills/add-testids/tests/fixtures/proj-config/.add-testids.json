@@ -1,0 +1,1 @@
+{"prefix":"app-","casing":"kebab","sourceDirs":["/custom/src"],"generateCommand":"gen:tid","verifyCommands":{"typecheck":"tc","lint":"lint","format":"fmt"}}

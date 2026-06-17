@@ -1,0 +1,1 @@
+{"name":"b","dependencies":{"react":"18"},"scripts":{"generate:testids":"node x","typecheck":"tsc --noEmit","lint":"eslint ."}}

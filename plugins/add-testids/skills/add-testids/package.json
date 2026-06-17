@@ -1,0 +1,14 @@
+{
+  "name": "add-testids-skill",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Claude Code skill: add semantic data-testid attributes to React/JSX",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.25.0",
+    "@babel/traverse": "^7.25.0"
+  }
+}

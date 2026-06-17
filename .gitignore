@@ -1,0 +1,6 @@
+# Vendored deps ARE committed (self-contained plugin) — do NOT ignore node_modules.
+# Scratch artifacts only:
+*.candidates.json
+*.plan.json
+*.runtime.json
+.DS_Store

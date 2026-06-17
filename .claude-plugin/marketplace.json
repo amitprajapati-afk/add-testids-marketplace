@@ -1,0 +1,19 @@
+{
+  "name": "add-testids-marketplace",
+  "owner": {
+    "name": "Rachit Shah",
+    "email": "rachit.shah@devxlabs.ai"
+  },
+  "metadata": {
+    "description": "QA tooling plugins for adding test instrumentation to web apps.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "add-testids",
+      "source": "./plugins/add-testids",
+      "description": "Add semantic, statically-quoted data-testid attributes to React/JSX components for QA/Playwright testing. Project-agnostic: learns each project's testid convention (config, existing generator, or inference). Modes: single page, repo sweep, audit-only, runtime probe.",
+      "category": "testing"
+    }
+  ]
+}
