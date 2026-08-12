@@ -3,8 +3,8 @@
   "description": "Add semantic, statically-quoted data-testid attributes to React/JSX components for QA/Playwright testing. Learns each project's testid convention; supports single-page, repo-sweep, audit-only, and runtime-probe modes.",
   "version": "0.1.0",
   "author": {
-    "name": "Rachit Shah",
-    "email": "rachit.shah@devxlabs.ai"
+    "name": "Amit Prajapati",
+    "email": "amit.prajapati@devxlabs.ai"
   },
   "keywords": ["testing", "qa", "data-testid", "react", "jsx", "playwright"]
 }

@@ -1,8 +1,8 @@
 {
   "name": "add-testids-marketplace",
   "owner": {
-    "name": "Rachit Shah",
-    "email": "rachit.shah@devxlabs.ai"
+    "name": "Amit Prajapati",
+    "email": "amit.prajapati@devxlabs.ai"
   },
   "metadata": {
     "description": "QA tooling plugins for adding test instrumentation to web apps.",

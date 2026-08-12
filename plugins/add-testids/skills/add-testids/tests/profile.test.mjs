@@ -35,6 +35,6 @@ test('prefix inferred from existing testids (conventionSource=inferred)', () => 
   assert.equal(prof.conventionSource, 'inferred');
 });
 
-test('non-react project throws a clear error', () => {
-  assert.throws(() => detectProfile(here), /react/i);
+test('unsupported project (no react, no liquid) throws a clear error', () => {
+  assert.throws(() => detectProfile(fx('proj-unsupported')), /react/i);
 });

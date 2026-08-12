@@ -1,12 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// A Shopify theme root has these directories/files even without a package.json.
+function isShopifyThemeRoot(dir) {
+  return (
+    fs.existsSync(path.join(dir, 'config', 'settings_schema.json')) ||
+    fs.existsSync(path.join(dir, 'layout', 'theme.liquid')) ||
+    (fs.existsSync(path.join(dir, 'sections')) && fs.existsSync(path.join(dir, 'snippets')))
+  );
+}
+
 function findRoot(start) {
   let dir = fs.statSync(start).isDirectory() ? start : path.dirname(start);
+  let firstShopify = null;
   while (true) {
     if (fs.existsSync(path.join(dir, 'package.json'))) return dir;
+    if (!firstShopify && isShopifyThemeRoot(dir)) firstShopify = dir;
     const parent = path.dirname(dir);
-    if (parent === dir) throw new Error('No package.json found above ' + start);
+    if (parent === dir) {
+      if (firstShopify) return firstShopify;
+      throw new Error('No package.json or Shopify theme root found above ' + start);
+    }
     dir = parent;
   }
 }
@@ -24,6 +38,40 @@ function detectSourceDirs(root) {
     .map((c) => path.join(root, c))
     .filter((p) => fs.existsSync(p));
   return found.length ? found : [path.join(root, '.')];
+}
+
+// Shopify theme dirs to scan. `layout/` is intentionally excluded by default —
+// theme.liquid is chrome/boilerplate, rarely worth per-element testids.
+function detectShopifyDirs(root) {
+  const candidates = ['sections', 'snippets', 'blocks', 'templates'];
+  const found = candidates
+    .map((c) => path.join(root, c))
+    .filter((p) => fs.existsSync(p));
+  return found.length ? found : [root];
+}
+
+function hasLiquidFiles(root) {
+  const stack = [root];
+  let seen = 0;
+  while (stack.length && seen < 5000) {
+    const dir = stack.pop();
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const e of entries) {
+      seen++;
+      if (e.isDirectory()) {
+        if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+        stack.push(path.join(dir, e.name));
+      } else if (/\.liquid$/i.test(e.name)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function readScripts(pkg) {
@@ -65,11 +113,13 @@ function inferPrefix(root, sourceDirs) {
       if (e.isDirectory()) {
         if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
         walk(p);
-      } else if (/\.(jsx|tsx)$/.test(e.name)) {
+      } else if (/\.(jsx|tsx|liquid)$/.test(e.name)) {
         const src = fs.readFileSync(p, 'utf8');
         for (const m of src.matchAll(/data-testid="([^"]+)"/g)) {
-          const tok = m[1].split('-')[0];
-          if (m[1].includes('-')) counts.set(tok, (counts.get(tok) || 0) + 1);
+          // ignore dynamic tail (…-{{ product.handle }}) when learning the prefix
+          const staticHead = m[1].replace(/\{\{[\s\S]*?\}\}/g, '').replace(/-+$/, '');
+          const tok = staticHead.split('-')[0];
+          if (staticHead.includes('-')) counts.set(tok, (counts.get(tok) || 0) + 1);
           seen.add(m[1]);
         }
       }
@@ -92,12 +142,31 @@ const DEFAULT_TAXONOMY = [
 
 export function detectProfile(targetPath) {
   const root = findRoot(targetPath);
-  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-  if (!deps.react) throw new Error(`Not a React project (no "react" dep) at ${root}`);
 
-  const sourceDirs = detectSourceDirs(root);
+  // package.json is optional for pure Shopify themes.
+  let pkg = {};
+  const pkgPath = path.join(root, 'package.json');
+  if (fs.existsSync(pkgPath)) pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+
+  const isReact = !!deps.react;
+  const isShopify = isShopifyThemeRoot(root) || hasLiquidFiles(root);
+  if (!isReact && !isShopify) {
+    throw new Error(`Not a supported project at ${root} (no "react" dep and no Liquid/Shopify theme markers)`);
+  }
+  const framework = isReact && isShopify ? 'mixed' : isReact ? 'react' : 'shopify-liquid';
+
+  // Scan React source dirs and/or Shopify theme dirs, whichever exist.
+  const sourceDirs = [
+    ...(isReact ? detectSourceDirs(root) : []),
+    ...(isShopify ? detectShopifyDirs(root) : []),
+  ].filter((d, i, a) => a.indexOf(d) === i);
   const { generateCommand, verifyCommands } = readScripts(pkg);
+
+  const globExts = [
+    ...(isReact ? ['jsx', 'tsx'] : []),
+    ...(isShopify ? ['liquid'] : []),
+  ];
 
   let prefix = '';
   let casing = 'kebab';
@@ -129,10 +198,10 @@ export function detectProfile(targetPath) {
   // glob/casing/namePattern are informational hints consumed by the Claude naming step, not by the scripts.
   return {
     root,
-    framework: 'react',
+    framework,
     packageManager: detectPackageManager(root),
     sourceDirs: cfg?.sourceDirs ?? sourceDirs,
-    glob: '**/*.{jsx,tsx}',
+    glob: globExts.length > 1 ? `**/*.{${globExts.join(',')}}` : `**/*.${globExts[0]}`,
     prefix,
     casing,
     namePattern: '{prefix}{module}-{feature}-{role}',

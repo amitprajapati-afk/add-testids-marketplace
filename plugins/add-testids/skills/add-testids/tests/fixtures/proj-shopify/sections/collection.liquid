@@ -1,0 +1,31 @@
+{% comment %} This <button> and {% for x in y %} must be ignored {% endcomment %}
+
+<section class="collection">
+  <form action="/search" method="get" role="search">
+    <input type="search" name="q" placeholder="Search products" aria-label="Search">
+    <button type="submit">Go</button>
+  </form>
+
+  <ul class="product-grid">
+    {% for product in collection.products %}
+      <li class="card" data-handle="{{ product.handle }}">
+        <a href="{{ product.url }}" class="card__link">{{ product.title }}</a>
+        <form method="post" action="/cart/add">
+          <button type="submit" name="add" aria-label="Add {{ product.title }} to cart">
+            Add to cart
+          </button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% for block in section.blocks %}
+    <div class="promo">
+      <button class="promo__cta">{{ block.settings.label }}</button>
+    </div>
+  {% endfor %}
+</section>
+
+{% schema %}
+{ "name": "Collection", "settings": [] }
+{% endschema %}
